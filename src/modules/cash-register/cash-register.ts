@@ -239,6 +239,8 @@ export class CashRegisterService {
         closedBy: r.closedBy,
         initialAmount: toNum(r.initialAmount),
         salesTotal: toNum(s?.total ?? 0),
+        incomes: toNum(movBy(r.id, CashMovementType.INCOME)),
+        expenses: toNum(movBy(r.id, CashMovementType.EXPENSE)),
         expectedCash: toNum(r.status === CashRegisterStatus.CLOSED && r.expectedCash != null ? r.expectedCash : computed),
         countedCash: toNumOrNull(r.countedCash),
         difference: toNumOrNull(r.difference),
