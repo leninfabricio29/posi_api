@@ -171,7 +171,7 @@ CashRegisterSummary = {
   restaurant: { name, ruc, address, phone }   // para el encabezado del PDF
 }
 CashRegisterListItem = { id, status, openedAt, closedAt, openedBy: { id, name }, closedBy: { id, name } | null,
-  initialAmount, salesTotal: number, expectedCash, countedCash: number|null, difference: number|null }
+  initialAmount, salesTotal: number, salesCash: number, salesTransfer: number, expectedCash, countedCash: number|null, difference: number|null }
 ```
 El PDF del cierre lo genera el **front** con `CashRegisterSummary`.
 

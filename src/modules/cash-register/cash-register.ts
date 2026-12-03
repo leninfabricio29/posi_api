@@ -211,7 +211,7 @@ export class CashRegisterService {
       this.prisma.sale.groupBy({
         by: ['cashRegisterId'],
         where: { cashRegisterId: { in: ids } },
-        _sum: { total: true, cashAmount: true },
+        _sum: { total: true, cashAmount: true, transferAmount: true },
       }),
       this.prisma.cashMovement.groupBy({
         by: ['cashRegisterId', 'type'],
@@ -240,6 +240,8 @@ export class CashRegisterService {
         closedBy: r.closedBy,
         initialAmount: toNum(r.initialAmount),
         salesTotal: toNum(s?.total ?? 0),
+        salesCash: toNum(s?.cashAmount ?? 0),
+        salesTransfer: toNum(s?.transferAmount ?? 0),
         incomes: toNum(movBy(r.id, CashMovementType.INCOME)),
         expenses: toNum(movBy(r.id, CashMovementType.EXPENSE)),
         expectedCash: toNum(r.status === CashRegisterStatus.CLOSED && r.expectedCash != null ? r.expectedCash : computed),
