@@ -16,7 +16,7 @@ import { CashMovementType, CashRegisterStatus, PaymentMethod, Prisma, UserRole }
 import { IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, IsPositive } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthUser, CurrentUser, Roles } from '../../auth/auth-user';
-import { DATE_RE, dateRangeFilter } from '../../common/dates';
+import { businessDayStartHour, DATE_RE, dateRangeFilter } from '../../common/dates';
 import { dec, round2, toNum, toNumOrNull } from '../../common/money';
 import { Trim, TrimOrNull } from '../../common/validation';
 import { RealtimeService } from '../realtime/realtime';
@@ -196,8 +196,9 @@ export class CashRegisterService {
   }
 
   async history(restaurantId: string, q: HistoryQuery) {
+    const cutoff = q.from || q.to ? await businessDayStartHour(this.prisma, restaurantId) : 0;
     const registers = await this.prisma.cashRegister.findMany({
-      where: { restaurantId, openedAt: dateRangeFilter(q.from, q.to) },
+      where: { restaurantId, openedAt: dateRangeFilter(q.from, q.to, cutoff) },
       orderBy: { openedAt: 'desc' },
       take: 500,
       include: {

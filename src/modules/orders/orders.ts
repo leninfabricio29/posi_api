@@ -16,7 +16,7 @@ import {
 import { CashRegisterStatus, OrderStatus, PaymentMethod, Prisma, TableStatus, UserRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthUser, CurrentUser, Roles } from '../../auth/auth-user';
-import { dateRangeFilter } from '../../common/dates';
+import { businessDayStartHour, dateRangeFilter } from '../../common/dates';
 import { dec, toCents, toNum } from '../../common/money';
 import { RealtimeService } from '../realtime/realtime';
 import { ACTIVE_ORDER_STATUS, orderInclude, toOrderDto } from '../shared/views';
@@ -123,12 +123,13 @@ export class OrdersService {
   ) {}
 
   async list(restaurantId: string, q: ListOrdersQuery) {
+    const cutoff = q.from || q.to ? await businessDayStartHour(this.prisma, restaurantId) : 0;
     const orders = await this.prisma.order.findMany({
       where: {
         restaurantId,
         status: q.status,
         tableId: q.tableId || undefined,
-        createdAt: dateRangeFilter(q.from, q.to),
+        createdAt: dateRangeFilter(q.from, q.to, cutoff),
       },
       include: orderInclude,
       orderBy: { createdAt: 'desc' },

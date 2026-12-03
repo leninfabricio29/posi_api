@@ -1,8 +1,9 @@
 import { Body, Controller, Get, Injectable, Module, NotFoundException, Patch } from '@nestjs/common';
 import { Restaurant, UserRole } from '@prisma/client';
-import { IsBoolean, IsNotEmpty, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthUser, CurrentUser, Roles } from '../../auth/auth-user';
+import { MAX_BUSINESS_DAY_START_HOUR } from '../../common/dates';
 import { toNum } from '../../common/money';
 import { Trim, TrimOrNull } from '../../common/validation';
 
@@ -41,6 +42,14 @@ export class UpdateRestaurantDto {
   @IsOptional()
   @IsBoolean({ message: 'pricesIncludeTax debe ser booleano' })
   pricesIncludeTax?: boolean;
+
+  @IsOptional()
+  @IsInt({ message: 'businessDayStartHour debe ser un número entero' })
+  @Min(0, { message: 'businessDayStartHour no puede ser negativo' })
+  @Max(MAX_BUSINESS_DAY_START_HOUR, {
+    message: `businessDayStartHour no puede ser mayor a ${MAX_BUSINESS_DAY_START_HOUR}`,
+  })
+  businessDayStartHour?: number;
 }
 
 export function toRestaurantDto(r: Restaurant) {
@@ -52,6 +61,7 @@ export function toRestaurantDto(r: Restaurant) {
     phone: r.phone,
     taxRate: toNum(r.taxRate),
     pricesIncludeTax: r.pricesIncludeTax,
+    businessDayStartHour: r.businessDayStartHour,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
   };

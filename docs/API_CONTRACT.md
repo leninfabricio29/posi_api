@@ -37,12 +37,17 @@ User = { id, name, email, role: 'ADMIN'|'CASHIER'|'WAITER', isActive: boolean, r
 ## Restaurante / Configuración
 | GET | `/restaurant` | A C | — | `Restaurant` |
 |---|---|---|---|---|
-| PATCH | `/restaurant` | A | `{ name?, ruc?, address?, phone?, taxRate?, pricesIncludeTax? }` | `Restaurant` |
+| PATCH | `/restaurant` | A | `{ name?, ruc?, address?, phone?, taxRate?, pricesIncludeTax?, businessDayStartHour? }` | `Restaurant` |
 
 ```ts
 Restaurant = { id, name, ruc: string|null, address: string|null, phone: string|null,
-               taxRate: number /* ej 15 */, pricesIncludeTax: boolean, createdAt, updatedAt }
+               taxRate: number /* ej 15 */, pricesIncludeTax: boolean,
+               businessDayStartHour: number /* 0-12 */, createdAt, updatedAt }
 ```
+- **Día operativo**: `businessDayStartHour` = N (hora Guayaquil, 0-12, por defecto 0). Todo filtro `from`/`to`
+  (pedidos, reportes, historial de caja) y la agrupación `byDay`/`byWeek` usan el día operativo: la fecha D
+  abarca de D N:00 a D+1 N:00. Ej. con N=5, una venta a la 01:30 del día 3 cuenta para el día 2.
+  El panel calcula "hoy" con la misma regla.
 - El controller `/restaurants` (plural, sin guards) **se elimina**.
 
 ## Usuarios (meseros, cajeros, admins) — A

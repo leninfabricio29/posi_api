@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuthUser, CurrentUser, Roles } from '../../auth/auth-user';
 import {
   addDays,
+  businessDayStartHour,
   DATE_RE,
   daysBetween,
   endOfLocalDayExclusive,
@@ -31,8 +32,9 @@ export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async sales(restaurantId: string, q: SalesReportQuery) {
-    const gte = startOfLocalDay(q.from);
-    const lt = endOfLocalDayExclusive(q.to);
+    const cutoff = await businessDayStartHour(this.prisma, restaurantId);
+    const gte = startOfLocalDay(q.from, cutoff);
+    const lt = endOfLocalDayExclusive(q.to, cutoff);
     if (q.from > q.to) throw new BadRequestException('La fecha "from" no puede ser mayor que "to"');
     if (daysBetween(q.from, q.to) + 1 > 366) throw new BadRequestException('El rango máximo es de 366 días');
 
@@ -79,7 +81,7 @@ export class ReportsService {
       totals.cash = totals.cash.plus(s.cashAmount);
       totals.transfer = totals.transfer.plus(s.transferAmount);
 
-      const day = localDateString(s.createdAt);
+      const day = localDateString(s.createdAt, cutoff);
       for (const b of [byDay.get(day), byWeek.get(mondayOf(day))]) {
         if (!b) continue;
         b.count++;

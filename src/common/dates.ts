@@ -4,28 +4,37 @@ import { BadRequestException } from '@nestjs/common';
  * Zona America/Guayaquil = UTC-05:00 fijo (Ecuador no aplica horario de verano).
  */
 export const TZ_OFFSET = '-05:00';
-const OFFSET_MS = 5 * 60 * 60 * 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const OFFSET_MS = 5 * HOUR_MS;
+const DAY_MS = 24 * HOUR_MS;
+/** Máxima hora de corte permitida para el día operativo. */
+export const MAX_BUSINESS_DAY_START_HOUR = 12;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Inicio del día local (00:00 Guayaquil) como Date UTC. */
-export function startOfLocalDay(date: string): Date {
+/*
+ * Día operativo: con `cutoffHour` = N, el día D va de D N:00 a D+1 N:00 (hora Guayaquil).
+ * Así un local que abre 15:00 y cierra 02:00 ve todo el turno en un mismo día.
+ * Con N = 0 equivale al día calendario.
+ */
+
+/** Inicio del día operativo (D cutoffHour:00 Guayaquil) como Date UTC. */
+export function startOfLocalDay(date: string, cutoffHour = 0): Date {
   if (!DATE_RE.test(date)) throw new BadRequestException(`Fecha inválida: ${date} (use YYYY-MM-DD)`);
   const d = new Date(`${date}T00:00:00.000${TZ_OFFSET}`);
   if (Number.isNaN(d.getTime()) || localDateString(d) !== date) {
     throw new BadRequestException(`Fecha inválida: ${date}`);
   }
-  return d;
+  return new Date(d.getTime() + cutoffHour * HOUR_MS);
 }
 
-/** Fin exclusivo: inicio del día local siguiente. */
-export function endOfLocalDayExclusive(date: string): Date {
-  return new Date(startOfLocalDay(date).getTime() + DAY_MS);
+/** Fin exclusivo: inicio del día operativo siguiente. */
+export function endOfLocalDayExclusive(date: string, cutoffHour = 0): Date {
+  return new Date(startOfLocalDay(date, cutoffHour).getTime() + DAY_MS);
 }
 
-/** Fecha local YYYY-MM-DD de un instante. */
-export function localDateString(d: Date): string {
-  return new Date(d.getTime() - OFFSET_MS).toISOString().slice(0, 10);
+/** Fecha (día operativo) YYYY-MM-DD de un instante. */
+export function localDateString(d: Date, cutoffHour = 0): string {
+  return new Date(d.getTime() - OFFSET_MS - cutoffHour * HOUR_MS).toISOString().slice(0, 10);
 }
 
 /** Suma días a una fecha YYYY-MM-DD. */
@@ -48,11 +57,30 @@ export function daysBetween(from: string, to: string): number {
 }
 
 /** Construye filtro Prisma { gte, lt } a partir de from/to opcionales (inclusivos). */
-export function dateRangeFilter(from?: string, to?: string): { gte?: Date; lt?: Date } | undefined {
+export function dateRangeFilter(
+  from?: string,
+  to?: string,
+  cutoffHour = 0,
+): { gte?: Date; lt?: Date } | undefined {
   if (!from && !to) return undefined;
   if (from && to && from > to) throw new BadRequestException('La fecha "from" no puede ser mayor que "to"');
   const filter: { gte?: Date; lt?: Date } = {};
-  if (from) filter.gte = startOfLocalDay(from);
-  if (to) filter.lt = endOfLocalDayExclusive(to);
+  if (from) filter.gte = startOfLocalDay(from, cutoffHour);
+  if (to) filter.lt = endOfLocalDayExclusive(to, cutoffHour);
   return filter;
+}
+
+type RestaurantCutoffReader = {
+  restaurant: {
+    findUnique(args: {
+      where: { id: string };
+      select: { businessDayStartHour: true };
+    }): Promise<{ businessDayStartHour: number } | null>;
+  };
+};
+
+/** Hora de corte del día operativo del restaurante (0 si no existe). */
+export async function businessDayStartHour(prisma: RestaurantCutoffReader, restaurantId: string): Promise<number> {
+  const r = await prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { businessDayStartHour: true } });
+  return r?.businessDayStartHour ?? 0;
 }

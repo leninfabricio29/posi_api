@@ -57,15 +57,18 @@ enum PrinterPurpose {
 
 // ---------- Modelos ----------
 model Restaurant {
-  id               String   @id @default(cuid())
-  name             String
-  ruc              String?
-  address          String?
-  phone            String?
-  taxRate          Decimal  @default(15) @db.Decimal(5, 2)
-  pricesIncludeTax Boolean  @default(true)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id                   String   @id @default(cuid())
+  name                 String
+  ruc                  String?
+  address              String?
+  phone                String?
+  taxRate              Decimal  @default(15) @db.Decimal(5, 2)
+  pricesIncludeTax     Boolean  @default(true)
+  // Hora local (0-12) en que empieza el día operativo. Ventas antes de esa hora cuentan
+  // para el día anterior (locales que cierran después de medianoche). 0 = día calendario.
+  businessDayStartHour Int      @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
   users         User[]
   products      Product[]
